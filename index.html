@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrimeBank</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary-color: #00ff88;
+            --secondary-color: #0099ff;
+            --dark-bg: #0a0a0a;
+            --card-dark: #1a1a1a;
+            --card-darker: #111111;
+            --text-light: #ffffff;
+            --text-gray: #888888;
+            --success-color: #00ff88;
+            --error-color: #ff4444;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            position: relative;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            position: relative;
+        }
+
+        /* Стили для карты */
+        .card-container {
+            position: relative;
+            width: 320px;
+            height: 200px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.1);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            right: -8px;
+            bottom: -8px;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            border-radius: 25px;
+            filter: blur(25px);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .card.glow::before {
+            opacity: 0.6;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .card-front {
+            background: var(--card-darker);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-back {
+            background: var(--card-dark);
+            transform: rotateY(180deg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .card-chip {
+            width: 40px;
+            height: 30px;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .card-number {
+            font-size: 18px;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .card-holder, .card-expiry {
+            font-size: 12px;
+            color: var(--text-gray);
+        }
+
+        .card-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .card-bank-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .card-strip {
+            width: 100%;
+            height: 40px;
+            background: var(--card-darker);
+            margin: 20px 0;
+        }
+
+        .card-cvv {
+            background: white;
+            color: black;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            align-self: flex-start;
+        }
+
+        /* Форма перевода */
+        .form-container {
+            width: 90%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transform: translateY(100px) scale(0.9);
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .form-container.visible {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .form-title {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-gray);
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            font-size: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .amount-container {
+            position: relative;
+        }
+
+        .currency {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-gray);
+            font-weight: 500;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .submit-btn, .back-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: black;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Экран загрузки */
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--dark-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-screen.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+            letter-spacing: 2px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(255, 255, 255, 0.95);
+            color: black;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: 320px;
+            width: 90%;
+        }
+
+        .notification.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: all;
+        }
+
+        .notification-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .notification-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--dark-bg);
+        }
+
+        .notification-message {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .notification-btn {
+            background: var(--primary-color);
+            color: black;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .notification-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Баланс */
+        .balance-container {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .balance-label {
+            font-size: 14px;
+            color: var(--text-gray);
+            margin-bottom: 5px;
+        }
+
+        .balance-amount {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* История операций */
+        .history-btn {
+            position: absolute;
+            top: 30px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .history-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div class="balance-container">
+        <div class="balance-label">Ваш баланс</div>
+        <div class="balance-amount" id="balanceAmount">154 830 ₽</div>
+    </div>
+
+    <button class="history-btn" onclick="showHistory()">История</button>
+
+    <div class="container">
+        <div class="card-container" id="cardContainer">
+            <div class="card" id="bankCard">
+                <div class="card-front">
+                    <div class="card-bank-name">PRIMEBANK</div>
+                    <div class="card-chip"></div>
+                    <div class="card-number">•••• •••• •••• 4512</div>
+                    <div class="card-bottom">
+                        <div>
+                            <div class="card-holder">ВЛАДЕЛЕЦ КАРТЫ</div>
+                            <div class="card-value">ИВАН ИВАНОВ</div>
+                        </div>
+                        <div>
+                            <div class="card-expiry">СРОК ДЕЙСТВИЯ</div>
+                            <div class="card-value">09/25</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-back">
+                    <div class="card-strip"></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="card-cvv">123</div>
+                        <div class="card-bank-name">PRIMEBANK</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-container" id="formContainer">
+            <div class="form-title">Перевод средств</div>
+            <div class="form-group">
+                <label for="cardNumber">Номер карты получателя</label>
+                <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19">
+            </div>
+            <div class="form-group">
+                <label for="amount">Сумма перевода</label>
+                <div class="amount-container">
+                    <input type="text" id="amount" placeholder="0.00">
+                    <div class="currency">₽</div>
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="back-btn" onclick="resetToCard()">Назад</button>
+                <button class="submit-btn" onclick="processPayment()">Перевести</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран загрузки -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">ПЕРЕВОДИМ</div>
+    </div>
+
+    <!-- Уведомление об успехе -->
+    <div class="notification" id="successNotification">
+        <div class="notification-icon">✅</div>
+        <div class="notification-title">Успешно!</div>
+        <div class="notification-message" id="successMessage"></div>
+        <button class="notification-btn" onclick="closeNotification()">Отлично</button>
+    </div>
+
+    <!-- Уведомление об ошибке -->
+    <div class="notification" id="errorNotification">
+        <div class="notification-icon">❌</div>
+        <div class="notification-title">Ошибка</div>
+        <div class="notification-message" id="errorMessage"></div>
+        <button class="notification-btn" onclick="closeNotification()">Понятно</button>
+    </div>
+
+    <script>
+        const cardContainer = document.getElementById('cardContainer');
+        const bankCard = document.getElementById('bankCard');
+        const formContainer = document.getElementById('formContainer');
+        const cardNumberInput = document.getElementById('cardNumber');
+        const amountInput = document.getElementById('amount');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const successNotification = document.getElementById('successNotification');
+        const errorNotification = document.getElementById('errorNotification');
+        const successMessage = document.getElementById('successMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const balanceAmount = document.getElementById('balanceAmount');
+
+        let isCardFlipped = false;
+        let currentBalance = 154830;
+
+        // Автоматическое свечение карты
+        setInterval(() => {
+            if (!isCardFlipped) {
+                bankCard.classList.add('glow');
+                setTimeout(() => {
+                    bankCard.classList.remove('glow');
+                }, 2000);
+            }
+        }, 5000);
+
+        // Клик по карте
+        cardContainer.addEventListener('click', flipCard);
+
+        function flipCard() {
+            if (isCardFlipped) return;
+
+            isCardFlipped = true;
+            
+            // Анимация подъема карты
+            cardContainer.style.transition = 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            cardContainer.style.transform = 'translateY(-180px) scale(1.05)';
+            
+            setTimeout(() => {
+                // Переворот карты
+                bankCard.style.transform = 'rotateY(180deg)';
+                
+                // Показ формы
+                setTimeout(() => {
+                    formContainer.classList.add('visible');
+                }, 400);
+            }, 300);
+        }
+
+        function resetToCard() {
+            // Скрытие формы
+            formContainer.classList.remove('visible');
+            
+            setTimeout(() => {
+                // Возврат карты
+                bankCard.style.transform = 'rotateY(0deg)';
+                
+                setTimeout(() => {
+                    cardContainer.style.transform = 'translateY(0) scale(1)';
+                    isCardFlipped = false;
+                }, 400);
+            }, 300);
+        }
+
+        // Форматирование номера карты
+        cardNumberInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+            let formattedValue = '';
+            
+            for (let i = 0; i < value.length; i++) {
+                if (i > 0 && i % 4 === 0) {
+                    formattedValue += ' ';
+                }
+                formattedValue += value[i];
+            }
+            
+            e.target.value = formattedValue;
+        });
+
+        // Форматирование суммы
+        amountInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/[^\d.]/g, '');
+            let parts = value.split('.');
+            
+            if (parts.length > 2) {
+                value = parts[0] + '.' + parts.slice(1).join('');
+            }
+            
+            if (parts[1] && parts[1].length > 2) {
+                value = parts[0] + '.' + parts[1].substring(0, 2);
+            }
+            
+            e.target.value = value;
+        });
+
+        function processPayment() {
+            const cardNumber = cardNumberInput.value.replace(/\s/g, '');
+            const amount = parseFloat(amountInput.value);
+
+            // Валидация
+            if (!cardNumber || cardNumber.length !== 16) {
+                showError('Пожалуйста, введите корректный номер карты (16 цифр)');
+                return;
+            }
+            
+            if (!amount || amount <= 0) {
+                showError('Пожалуйста, введите корректную сумму');
+                return;
+            }
+
+            if (amount > currentBalance) {
+                showError('Недостаточно средств на счете');
+                return;
+            }
+
+            // Показ экрана загрузки
+            loadingScreen.classList.add('active');
+
+            // Имитация процесса перевода
+            setTimeout(() => {
+                loadingScreen.classList.remove('active');
+                
+                // Обновление баланса
+                currentBalance -= amount;
+                updateBalance();
+                
+                // Показ уведомления об успехе
+                const recipientName = getRecipientName(cardNumber);
+                successMessage.textContent = `Сумма ${amount.toLocaleString('ru-RU')} ₽ успешно переведена ${recipientName}`;
+                successNotification.classList.add('active');
+                
+                // Сброс формы
+                resetForm();
+            }, 3000);
+        }
+
+        function getRecipientName(cardNumber) {
+            const names = ['Александру Петрову', 'Марии Сидоровой', 'Дмитрию Козлову', 'Елене Николаевой', 'Сергею Волкову'];
+            return names[Math.floor(Math.random() * names.length)];
+        }
+
+        function updateBalance() {
+            balanceAmount.textContent = currentBalance.toLocaleString('ru-RU') + ' ₽';
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorNotification.classList.add('active');
+        }
+
+        function closeNotification() {
+            successNotification.classList.remove('active');
+            errorNotification.classList.remove('active');
+        }
+
+        function resetForm() {
+            cardNumberInput.value = '';
+            amountInput.value = '';
+            resetToCard();
+        }
+
+        function showHistory() {
+            showError('История операций временно недоступна');
+        }
+
+        // Имитация получения уведомления
+        setTimeout(() => {
+            showError('Проверьте безопасность: подозрительная операция заблокирована');
+        }, 10000);
+    </script>
+</body>
+</html>
